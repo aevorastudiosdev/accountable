@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Accountable — Day Progress Illustration</title>
+<style>
+    :root {
+      --bg-page: #0b0f14;
+      --bg-card: #11161d;
+      --bg-surface: #161d26;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Accountable emerald & gold accents */
+      --emerald-solid: #10b981;
+      --emerald-solid-dark: #059669;
+      --emerald-tint: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.55);
+      --gold-done: #d97706;
+      --gold-done-bright: #f59e0b;
+      --gold-bg: #78350f;
+      --gold-grad-start: #b45309;
+      --gold-grad-end: #f59e0b;
+
+      --track-bg: rgba(255, 255, 255, 0.07);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .widget {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    /* Header / Day Progress */
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--emerald-solid);
+      margin-bottom: 4px;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 14px;
+      color: var(--text-primary);
+    }
+
+    .progress-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .progress-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--emerald-solid);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.2s ease;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--track-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald-solid-dark), var(--emerald-solid));
+      border-radius: 999px;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .meta-row strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Timeline container */
+    .timeline {
+      position: relative;
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 8px;
+    }
+
+    .time-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      padding: 2px 0;
+      text-align: right;
+      user-select: none;
+    }
+
+    .tasks-col {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Individual task row wrapper (swipe track) */
+    .task-slot {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    /* Proportional heights: 15 min = 36px, 180 min = 180px (or scaled cleanly) */
+    .task-slot.water-slot {
+      height: 24px;
+    }
+
+    .task-slot.rock-slot {
+      height: 288px; /* Visually dominant proportional block representing 3h (180m) */
+    }
+
+    /* Golden Done underlay revealed during swipe */
+    .done-underlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, var(--gold-grad-start), var(--gold-grad-end));
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: 14px;
+      gap: 6px;
+      color: #11161d;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .done-underlay svg {
+      width: 14px;
+      height: 14px;
+      stroke: #11161d;
+      stroke-width: 3;
+      fill: none;
+    }
+
+    /* Foreground task bar that slides horizontally */
+    .task-bar {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transform: translateX(0);
+      will-change: transform, opacity;
+      z-index: 2;
+    }
+
+    /* Water task: dark bar with dashed emerald border */
+    .task-bar.water {
+      background: #131c1a;
+      border: 1.5px dashed var(--emerald-border);
+      color: var(--text-primary);
+    }
+
+    /* Rock task: solid emerald bar */
+    .task-bar.rock {
+      background: linear-gradient(160deg, #10b981 0%, #059669 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #062118;
+      align-items: flex-start;
+      padding: 12px 14px;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .task-bar.rock .task-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: #052e20;
+    }
+
+    .task-bar.rock .task-duration {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(5, 46, 32, 0.85);
+    }
+
+    .rock-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(5, 46, 32, 0.16);
+      color: #052e20;
+      padding: 3px 7px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .rock-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(5, 46, 32, 0.8);
+      border-top: 1px solid rgba(5, 46, 32, 0.15);
+      padding-top: 8px;
+    }
+
+    .task-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .task-duration {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .task-check {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--gold-done-bright);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .task-check svg {
+      width: 9px;
+      height: 9px;
+      stroke: #11161d;
+      stroke-width: 3.5;
+      fill: none;
+    }
+
+    /* Active swipe state */
+    .task-slot.swiping .done-underlay {
+      opacity: 1;
+    }
+
+    .task-slot.swiping .task-bar {
+      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+      transform: translateX(72%);
+    }
+
+    /* Completed task settled appearance */
+    .task-slot.completed .done-underlay {
+      opacity: 0;
+      transition: opacity 0.2s ease 0.12s;
+    }
+
+    .task-slot.completed .task-bar {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.25s ease,
+                  border-color 0.25s ease,
+                  opacity 0.25s ease;
+      transform: translateX(0);
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      color: var(--text-muted);
+    }
+
+    .task-slot.completed .task-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-slot.completed .task-duration {
+      color: var(--text-muted);
+    }
+
+    .task-slot.completed .task-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Callout message after 4 tasks finish */
+    .callout {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      font-size: 12px;
+      line-height: 1.45;
+      color: #fde68a;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .callout.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .callout strong {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch.water {
+      background: #131c1a;
+      border: 1.5px dashed var(--emerald-border);
+    }
+
+    .swatch.rock {
+      background: var(--emerald-solid);
+    }
+
+    .time-col { position: relative; }
+    .time-col span { position: absolute; right: 0; }
+    .time-col span:nth-of-type(1) { top: 0; }
+    .time-col span:nth-of-type(2) { top: 96px; }
+    .time-col span:nth-of-type(3) { top: 192px; }
+    .time-col span:nth-of-type(4) { top: 288px; }
+    .task-slot.water-slot .task-bar { padding: 0 6px; }
+    .task-slot.water-slot .task-name { font-size: 11px; }
+    /* Reduced motion accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      .progress-fill,
+      .done-underlay,
+      .task-bar,
+      .task-check,
+      .callout {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<div aria-label="Animated Accountable Day Progress illustration showing four 15-minute tasks swiped complete for 80% of tasks but only 25% of planned duration, while a 180-minute proposal remains unfinished." class="widget" role="img">
+<div class="eyebrow">Accountable · Illustrated Example</div>
+<h1 class="title">Day Progress</h1>
+<div class="progress-card">
+<div class="progress-top">
+<span class="progress-label">Day Progress</span>
+<span class="progress-value" id="progressPercent">0%</span>
+</div>
+<div class="progress-track">
+<div class="progress-fill" id="progressFill"></div>
+</div>
+<div class="progress-meta">
+<div class="meta-row">
+<span>Tasks completed</span>
+<strong id="tasksCount">0/5</strong>
+</div>
+<div class="meta-row">
+<span>Planned minutes completed</span>
+<strong id="minutesCount">0/240</strong>
+</div>
+</div>
+</div>
+<div class="timeline">
+<div aria-hidden="true" class="time-col">
+<span>09:00</span>
+<span>10:00</span>
+<span>11:00</span>
+<span>12:00</span>
+</div>
+<div class="tasks-col" id="tasksCol">
+<!-- Task 1: Water (15 min) -->
+<div class="task-slot water-slot" data-minutes="15">
+<div class="done-underlay">
+<svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Done
+          </div>
+<div class="task-bar water">
+<span class="task-name">Reply to emails</span>
+<span class="task-right">
+<span class="task-duration">15 min</span>
+<span class="task-check"><svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+</span>
+</div>
+</div>
+<!-- Task 2: Water (15 min) -->
+<div class="task-slot water-slot" data-minutes="15">
+<div class="done-underlay">
+<svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Done
+          </div>
+<div class="task-bar water">
+<span class="task-name">Water plants</span>
+<span class="task-right">
+<span class="task-duration">15 min</span>
+<span class="task-check"><svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+</span>
+</div>
+</div>
+<!-- Task 3: Water (15 min) -->
+<div class="task-slot water-slot" data-minutes="15">
+<div class="done-underlay">
+<svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Done
+          </div>
+<div class="task-bar water">
+<span class="task-name">Organise desk</span>
+<span class="task-right">
+<span class="task-duration">15 min</span>
+<span class="task-check"><svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+</span>
+</div>
+</div>
+<!-- Task 4: Water (15 min) -->
+<div class="task-slot water-slot" data-minutes="15">
+<div class="done-underlay">
+<svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Done
+          </div>
+<div class="task-bar water">
+<span class="task-name">Plan tomorrow</span>
+<span class="task-right">
+<span class="task-duration">15 min</span>
+<span class="task-check"><svg viewbox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+</span>
+</div>
+</div>
+<!-- Task 5: Rock (180 min) -->
+<div class="task-slot rock-slot" data-minutes="180">
+<div class="task-bar rock">
+<div>
+<span class="rock-badge">Rock · Main Commitment</span>
+<div class="task-name">Write proposal</div>
+</div>
+<div class="rock-footer">
+<span>Unfinished</span>
+<span class="task-duration">180 min (75%)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout" id="callout">
+<strong>80% of tasks completed. Only 25% of planned duration completed.</strong>
+</div>
+<div aria-hidden="true" class="legend">
+<span class="legend-item"><span class="swatch rock"></span> Rock (fixed)</span>
+<span class="legend-item"><span class="swatch water"></span> Water (flexible)</span>
+</div>
+</div>
+<script>
+    (function () {
+      const slots = Array.from(document.querySelectorAll('.task-slot.water-slot'));
+      const progressPercent = document.getElementById('progressPercent');
+      const progressFill = document.getElementById('progressFill');
+      const tasksCount = document.getElementById('tasksCount');
+      const minutesCount = document.getElementById('minutesCount');
+      const callout = document.getElementById('callout');
+
+      const TOTAL_MINUTES = 240;
+      const TOTAL_TASKS = 5;
+      const STEP_PERCENTAGES = ['0%', '6.25%', '12.5%', '18.75%', '25%'];
+
+      function setMetrics(completedCount) {
+        const mins = completedCount * 15;
+        const pctText = STEP_PERCENTAGES[completedCount];
+        const pctValue = (mins / TOTAL_MINUTES) * 100;
+
+        progressPercent.textContent = pctText;
+        progressFill.style.width = pctValue + '%';
+        tasksCount.textContent = completedCount + '/' + TOTAL_TASKS;
+        minutesCount.textContent = mins + '/' + TOTAL_MINUTES;
+      }
+
+      function showFinalStaticState() {
+        slots.forEach((slot) => {
+          slot.classList.remove('swiping');
+          slot.classList.add('completed');
+        });
+        setMetrics(4);
+        callout.classList.add('visible');
+      }
+
+      const prefersReducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (prefersReducedMotion) {
+        showFinalStaticState();
+        return;
+      }
+
+      let timers = [];
+
+      function clearAllTimers() {
+        timers.forEach((id) => clearTimeout(id));
+        timers = [];
+      }
+
+      function resetState() {
+        slots.forEach((slot) => {
+          slot.classList.remove('swiping', 'completed');
+        });
+        setMetrics(0);
+        callout.classList.remove('visible');
+      }
+
+      function runLoop() {
+        clearAllTimers();
+        resetState();
+
+        // ~5.0 second total loop:
+        // 4 swipes × 820ms each = 3280ms
+        // Hold final insight state until ~5000ms
+        const startOffset = 280;
+        const stepInterval = 780;
+        const swipeDuration = 430;
+
+        slots.forEach((slot, index) => {
+          const swipeStart = startOffset + index * stepInterval;
+          const swipeComplete = swipeStart + swipeDuration;
+
+          timers.push(setTimeout(() => {
+            slot.classList.add('swiping');
+          }, swipeStart));
+
+          timers.push(setTimeout(() => {
+            slot.classList.remove('swiping');
+            slot.classList.add('completed');
+            setMetrics(index + 1);
+            if (index === slots.length - 1) {
+              callout.classList.add('visible');
+            }
+          }, swipeComplete));
+        });
+
+        timers.push(setTimeout(runLoop, 5100));
+      }
+
+      runLoop();
+    })();
+  </script>
+</body>
+</html>
